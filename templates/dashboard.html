@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>NetSecure AI</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='dashboard.css') }}">
+
+</head>
+
+<body>
+
+<div class="container">
+
+    <header>
+
+        <div>
+            <h1>🛡️ NetSecure AI</h1>
+            <p>Real-Time Network Anomaly Detection</p>
+        </div>
+
+        <div class="live-status">
+            <span></span>
+            LIVE MONITORING
+        </div>
+
+    </header>
+
+
+    <!-- Statistics -->
+
+    <section class="stats">
+
+        <div class="card">
+
+            <div class="icon">📊</div>
+
+            <div>
+                <h3>Total Flows</h3>
+                <div id="total">0</div>
+            </div>
+
+        </div>
+
+
+        <div class="card normal">
+
+            <div class="icon">🟢</div>
+
+            <div>
+                <h3>Normal</h3>
+                <div id="normal">0</div>
+            </div>
+
+        </div>
+
+
+        <div class="card attack">
+
+            <div class="icon">🔴</div>
+
+            <div>
+                <h3>Attacks</h3>
+                <div id="attacks">0</div>
+            </div>
+
+        </div>
+
+
+        <div class="card">
+
+    <div class="icon">📈</div>
+
+    <div>
+        <h3>Anomaly Rate</h3>
+        <div id="anomaly">0%</div>
+    </div>
+
+</div>
+
+
+<div class="card">
+
+    <div class="icon">🛡️</div>
+
+    <div>
+        <h3>Normal Rate</h3>
+        <div id="normalRate">0%</div>
+    </div>
+
+</div>
+
+    </section>
+
+
+    <!-- Latest Detection -->
+
+    <section class="latest">
+
+        <h2>Latest Detection</h2>
+
+        <div class="latest-box">
+
+            <div>
+
+                <span>Prediction</span>
+
+                <strong id="prediction">
+                    Waiting...
+                </strong>
+
+            </div>
+
+
+            <div>
+
+                <span>Status</span>
+
+                <strong id="status">
+                    WAITING
+                </strong>
+
+            </div>
+
+
+            <div>
+
+                <span>Confidence</span>
+
+                <strong id="confidence">
+                    0%
+                </strong>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- Live Traffic -->
+
+    <section class="traffic">
+
+        <div class="section-title">
+
+            <h2>Live Network Traffic</h2>
+
+            <span id="updated">
+                Updating...
+            </span>
+
+        </div>
+
+
+        <div class="table-container">
+
+            <table>
+
+                <thead>
+
+                    <tr>
+
+                        <th>Source IP</th>
+                        <th>Destination IP</th>
+                        <th>Source Port</th>
+                        <th>Destination Port</th>
+                        <th>Protocol</th>
+                        <th>Prediction</th>
+                        <th>Confidence</th>
+                        <th>Status</th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody id="trafficTable">
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </section>
+
+</div>
+
+
+<script>
+
+async function updateDashboard() {
+
+    try {
+
+        const response =
+            await fetch("/api/live");
+
+        const data =
+            await response.json();
+
+
+        document.getElementById("total")
+            .textContent = data.total;
+
+
+        document.getElementById("normal")
+            .textContent = data.normal;
+
+
+        document.getElementById("attacks")
+            .textContent = data.attacks;
+
+
+        document.getElementById("anomaly")
+            .textContent =
+            data.anomaly_percentage + "%";
+
+
+        document.getElementById("normalRate")
+            .textContent =
+            data.normal_percentage + "%";
+        if (data.latest) {
+
+            document.getElementById("prediction")
+                .textContent =
+                data.latest.prediction;
+
+
+            document.getElementById("confidence")
+                .textContent =
+                data.latest.confidence + "%";
+
+
+            const status =
+                document.getElementById("status");
+
+            status.textContent =
+                data.latest.status;
+
+            status.className =
+                data.latest.status === "NORMAL"
+                ? "normal-text"
+                : "attack-text";
+
+        }
+
+
+        const table =
+            document.getElementById("trafficTable");
+
+        table.innerHTML = "";
+
+
+        data.flows.reverse().forEach(flow => {
+
+            const row =
+                document.createElement("tr");
+
+
+            const statusClass =
+                flow.status === "NORMAL"
+                ? "normal-badge"
+                : "attack-badge";
+
+
+            row.innerHTML = `
+
+                <td>${flow.src_ip}</td>
+
+                <td>${flow.dst_ip}</td>
+
+                <td>${flow.src_port}</td>
+
+                <td>${flow.dst_port}</td>
+
+                <td>${flow.protocol}</td>
+
+                <td>${flow.prediction}</td>
+
+                <td>${flow.confidence}%</td>
+
+                <td>
+                    <span class="${statusClass}">
+                        ${flow.status}
+                    </span>
+                </td>
+
+            `;
+
+
+            table.appendChild(row);
+
+        });
+
+
+        document.getElementById("updated")
+            .textContent =
+            "Updated: " +
+            new Date().toLocaleTimeString();
+
+    }
+
+    catch (error) {
+
+        console.error(
+            "Dashboard error:",
+            error
+        );
+
+    }
+
+}
+
+
+// First update
+updateDashboard();
+
+
+// Update every 2 seconds
+setInterval(
+    updateDashboard,
+    2000
+);
+
+</script>
+
+</body>
+
+</html>
+
+
+
